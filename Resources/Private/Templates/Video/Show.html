@@ -1,0 +1,92 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:variable name="video" value="{videoFiles.0}" />
+<f:variable name="poster" value="{posterFiles.0}" />
+
+<f:if condition="{video}">
+	<f:asset.script identifier="tp3_vr_video_aframe" src="EXT:tp3_vr_video/Resources/Public/Vendor/aframe/aframe.min.js" />
+	<f:asset.script identifier="tp3_vr_video_player" src="EXT:tp3_vr_video/Resources/Public/JavaScript/vr-player.js" />
+
+	<div class="tp3-vr-video"
+         data-tp3-vr-video="1"
+         data-autoplay="{f:if(condition: data.tx_tp3vrvideo_autoplay, then: '1', else: '0')}"
+         data-muted="{f:if(condition: data.tx_tp3vrvideo_muted, then: '1', else: '0')}"
+         data-loop="{f:if(condition: data.tx_tp3vrvideo_loop, then: '1', else: '0')}">
+        <div class="tp3-vr-video__stage">
+            <div class="tp3-vr-video__loader" aria-hidden="true">
+                <span class="spinner-border text-light" role="status" aria-label="Lädt..."></span>
+            </div>
+
+            <button type="button" class="tp3-vr-video__start">
+                <span>{data.tx_tp3vrvideo_start_button_label}</span>
+            </button>
+
+            <a-scene embedded loading-screen="enabled: false" vr-mode-ui="enabled: true">
+                <a-assets timeout="20000">
+                    <video id="vrVideo-{data.uid}"
+                           preload="metadata"
+                           playsinline
+                           webkit-playsinline
+                           crossorigin="anonymous"
+                           poster="{poster.publicUrl}">
+                        <source src="{video.publicUrl}" class="tp3-vr-video__source" type="{video.properties.mime_type}" />
+                    </video>
+                </a-assets>
+
+                <f:if condition="{data.tx_tp3vrvideo_projection} == '360'">
+                    <a-videosphere src="#vrVideo-{data.uid}" rotation="0 -90 0"></a-videosphere>
+                </f:if>
+                <f:if condition="{data.tx_tp3vrvideo_projection} == '180'">
+                    <a-video src="#vrVideo-{data.uid}" width="8" height="4.5" position="0 1.6 -4"></a-video>
+                </f:if>
+                <f:if condition="{data.tx_tp3vrvideo_projection} == 'flat'">
+                    <a-video src="#vrVideo-{data.uid}" width="8" height="4.5" position="0 1.6 -4"></a-video>
+                </f:if>
+
+                <a-entity id="cameraRig-{data.uid}" position="0 1.6 0">
+                    <a-camera
+                        id="camera-{data.uid}"
+                        look-controls="enabled: true; reverseMouseDrag: false; reverseTouchDrag: false; touchEnabled: true; mouseEnabled: true"
+                        wasd-controls-enabled="false">
+                        <a-cursor color="#ffffff" fuse="false" raycaster="objects: .tp3-vr-hotspot"></a-cursor>
+                    </a-camera>
+                </a-entity>
+
+                <f:for each="{hotspots}" as="hotspot">
+                    <a-entity class="tp3-vr-hotspot"
+                              geometry="primitive: sphere; radius: 0.12"
+                              material="color: {hotspot.color}; shader: flat"
+                              position="{hotspot.position}"
+                              data-title="{hotspot.title}"
+                              data-text="{hotspot.bodytext}"
+                              data-url="{hotspot.url}">
+                    </a-entity>
+                </f:for>
+            </a-scene>
+
+            <div class="tp3-vr-video__panel" hidden>
+                <div class="tp3-vr-video__panel-title"></div>
+                <div class="tp3-vr-video__panel-text"></div>
+                <a href="#" class="tp3-vr-video__panel-link" hidden>Öffnen</a>
+                <button type="button" class="tp3-vr-video__panel-close" aria-label="Schließen">×</button>
+            </div>
+        </div>
+
+        <f:if condition="{data.tx_tp3vrvideo_controls}">
+            <div class="tp3-vr-video__controls" aria-label="Video-Steuerung">
+                <button type="button" class="tp3-vr-video__control tp3-vr-video__control--play" data-action="play" aria-label="Play">
+                    <span class="sr-only">Play</span>
+                </button>
+                <button type="button" class="tp3-vr-video__control tp3-vr-video__control--pause" data-action="pause" aria-label="Pause">
+                    <span class="sr-only">Pause</span>
+                </button>
+                <button type="button" class="tp3-vr-video__control tp3-vr-video__control--vr" data-action="vr" aria-label="VR">
+                    <span class="sr-only">VR</span>
+                </button>
+                <button type="button" class="tp3-vr-video__control tp3-vr-video__control--mute" data-action="mute" aria-label="Mute">
+                    <span class="sr-only">Mute</span>
+                </button>
+            </div>
+        </f:if>
+    </div>
+</f:if>
+</html>

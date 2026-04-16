@@ -1,0 +1,27 @@
+tt_content.tp3vrvideo = FLUIDTEMPLATE
+tt_content.tp3vrvideo {
+  file = EXT:tp3_vr_video/Resources/Private/Templates/Video/Show.html
+
+  dataProcessing {
+    10 = TYPO3\CMS\Frontend\DataProcessing\FilesProcessor
+    10 {
+      references.fieldName = tx_tp3vrvideo_video
+      as = videoFiles
+    }
+
+    20 = TYPO3\CMS\Frontend\DataProcessing\FilesProcessor
+    20 {
+      references.fieldName = tx_tp3vrvideo_poster
+      as = posterFiles
+    }
+
+    30 = tp3-vr-hotspots
+    30 {
+      as = hotspots
+    }
+  }
+}
+
+page.includeCSS.tp3_vr_video = EXT:tp3_vr_video/Resources/Public/Css/vr-player.css
+page.includeJavaScript.tp3_vr_video_aframe = EXT:tp3_vr_video/Resources/Public/Vendor/aframe/aframe.min.js
+page.includeJavaScriptFooter.tp3_vr_video = EXT:tp3_vr_video/Resources/Public/JavaScript/vr-player.js

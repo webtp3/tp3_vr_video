@@ -1,0 +1,10 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Tp3\Tp3VrVideo\DataProcessing\HotspotProcessor:
+    tags:
+      - name: 'data.processor'
+        identifier: 'tp3-vr-hotspots'
