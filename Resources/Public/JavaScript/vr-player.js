@@ -1,6 +1,19 @@
 (function () {
+	// Keep flat FAL image markers facing the active camera, including after drag-look.
+	if (window.AFRAME && !window.AFRAME.components['tp3-hotspot-billboard']) {
+		window.AFRAME.registerComponent('tp3-hotspot-billboard', {
+			init: function () { this.cameraPosition = new window.AFRAME.THREE.Vector3(); },
+			tick: function () {
+				var camera = this.el.sceneEl.camera;
+				if (!camera) return;
+				camera.getWorldPosition(this.cameraPosition);
+				this.el.object3D.lookAt(this.cameraPosition);
+			}
+		});
+	}
 	function bindVrVideo(root) {
-		var video = root.querySelector('.tp3-vr-video__source, a-assets video');
+		if (root.dataset.tp3VrBound === '1') return;
+		var video = root.querySelector('a-assets video, video');
 		var startButton = root.querySelector('.tp3-vr-video__start');
 		var controls = root.querySelector('.tp3-vr-video__controls');
 		var panel = root.querySelector('.tp3-vr-video__panel');
@@ -15,6 +28,46 @@
 		if (!video) {
 			console.warn('tp3_vr_video: kein Video gefunden');
 			return;
+		}
+
+		root.dataset.tp3VrBound = '1';
+
+		var vrButton = root.querySelector('[data-action="vr"]');
+		if (startButton) startButton.hidden = root.dataset.autoplay !== '0';
+		var vrSupported = false;
+		var vrCheck = 0;
+		if (vrButton) { vrButton.hidden = true; vrButton.disabled = true; }
+		var xr = typeof navigator !== 'undefined' && navigator.xr;
+		function updateVrAvailability() {
+			var check = ++vrCheck;
+			vrSupported = false;
+			if (vrButton) { vrButton.hidden = true; vrButton.disabled = true; }
+			if (!xr || typeof xr.isSessionSupported !== 'function') return Promise.resolve();
+			return Promise.resolve().then(function () {
+				return xr.isSessionSupported('immersive-vr');
+			}).then(function (supported) {
+				if (check !== vrCheck) return;
+				vrSupported = supported === true;
+				if (vrButton) { vrButton.hidden = !vrSupported; vrButton.disabled = !vrSupported; }
+			}).catch(function () {
+				// Unavailable hardware or permissions must never expose a desktop VR fallback.
+			});
+		}
+		updateVrAvailability();
+		if (xr && typeof xr.addEventListener === 'function') xr.addEventListener('devicechange', updateVrAvailability);
+		if (startButton && startButton.textContent.trim() === 'VR starten') startButton.textContent = 'Video starten';
+
+		// Mouse/touch uses pointer picking; immersive VR retains the gaze cursor.
+		var hotspotCursor = root.querySelector('a-cursor');
+		if (hotspotCursor && scene) {
+			function updateHotspotCursor() {
+				var immersive = typeof scene.is === 'function' && scene.is('vr-mode');
+				hotspotCursor.setAttribute('cursor', { rayOrigin: immersive ? 'entity' : 'mouse', fuse: false });
+				hotspotCursor.setAttribute('visible', immersive);
+			}
+			updateHotspotCursor();
+			scene.addEventListener('enter-vr', updateHotspotCursor);
+			scene.addEventListener('exit-vr', updateHotspotCursor);
 		}
 
 		function showLoader() {
@@ -39,27 +92,39 @@
 		video.load();
 
 		video.addEventListener('loadeddata', function () {
-			// hideLoader();
+			hideLoader();
 		});
 
 		video.addEventListener('canplay', function () {
-			// hideLoader();
+			hideLoader();
 		});
 
 		video.addEventListener('error', function () {
 			console.error('video error', video.error, video.currentSrc);
-			// hideLoader();
+			root.classList.remove('is-started');
+			if (startButton) startButton.hidden = false;
+			hideLoader();
 		});
 
-		function playVideo() {
+		function playVideo(automatic) {
 			showLoader();
-
-			video.play().then(function () {
+			if (startButton) startButton.hidden = true;
+			return Promise.resolve().then(function () {
+				return video.play();
+			}).catch(function (error) {
+				if (automatic && !video.muted) {
+					video.muted = true;
+					return video.play();
+				}
+				throw error;
+			}).then(function () {
 				root.classList.add('is-started');
 				hideLoader();
-			}).catch(function (err) {
-				console.error('play failed', err);
-				// hideLoader();
+			}).catch(function (error) {
+				root.classList.remove('is-started');
+				if (startButton) startButton.hidden = false;
+				hideLoader();
+				if (!automatic) console.warn('tp3_vr_video: Wiedergabe nicht gestartet', error);
 			});
 		}
 		function pauseVideo() {
@@ -70,7 +135,7 @@
 			startButton.addEventListener('click', function (e) {
 				e.preventDefault();
 				e.stopPropagation();
-				playVideo();
+				return playVideo();
 			});
 		}
 
@@ -80,8 +145,7 @@
 		function applyCameraRotation() {
 			if (!cameraRig) return;
 
-			// cameraRig.setAttribute('rotation', cameraPitch + ' ' + cameraYaw + ' 0');
-			cameraRig.setAttribute('rotation', '0 180 0');
+			cameraRig.setAttribute('rotation', cameraPitch + ' ' + cameraYaw + ' 0');
 		}
 
 		function rotateCamera(deltaYaw, deltaPitch) {
@@ -99,17 +163,9 @@
 			cameraPitch = 0;
 			applyCameraRotation();
 		}
-		if (startButton) {
-			startButton.addEventListener('click', function (e) {
-				e.preventDefault();
-				e.stopPropagation();
-				playVideo();
-			});
-		}
 
 		if (controls) {
 			controls.addEventListener('click', function (event) {
-				console.log('controls clicked', event.target);
 				var button = event.target.closest('[data-action]');
 				if (!button) return;
 
@@ -126,8 +182,10 @@
 					button.textContent = video.muted ? 'Unmute' : 'Mute';
 				}
 
-				if (action === 'vr' && scene && typeof scene.enterVR === 'function') {
-					scene.enterVR();
+				if (action === 'vr' && vrSupported && scene && typeof scene.enterVR === 'function') {
+					try {
+						Promise.resolve(scene.enterVR()).catch(function () { updateVrAvailability(); });
+					} catch (error) { updateVrAvailability(); }
 				}
 
 				if (action === 'left') rotateCamera(-30, 0);
@@ -138,8 +196,74 @@
 			});
 		}
 
+		var panelAnchor = null;
+		function positionPanel(event) {
+			if (!panel || panel.hidden) return;
+			var stage = panel.parentElement;
+			var rect = stage.getBoundingClientRect();
+			var width = stage.clientWidth;
+			var height = stage.clientHeight;
+			if (!width || !height || !rect.width || !rect.height) return;
+			var detail = event && event.detail || {};
+			var input = detail.mouseEvent || detail.touchEvent || event;
+			var touch = input && input.changedTouches && input.changedTouches[0];
+			var point = touch || input;
+			if (point && Number.isFinite(point.clientX) && Number.isFinite(point.clientY)) {
+				panelAnchor = {x: (point.clientX - rect.left) / rect.width, y: (point.clientY - rect.top) / rect.height};
+			} else if (event) {
+				// Gaze/controller events have no pointer coordinates.
+				var hit = detail.intersection && detail.intersection.point;
+				if (hit && scene && scene.camera) {
+					var projected = hit.clone().project(scene.camera);
+					panelAnchor = {x: (projected.x + 1) / 2, y: (1 - projected.y) / 2};
+				} else {
+					panelAnchor = {x: 0.5, y: 0.5};
+				}
+			}
+			var anchor = panelAnchor || {x: 0.5, y: 0.5};
+			var gap = 12;
+			panel.style.width = width < 600 ? Math.max(0, width - 24) + 'px' : '';
+			var panelWidth = panel.offsetWidth;
+			var panelHeight = panel.offsetHeight;
+			var x = anchor.x * width + gap;
+			var y = anchor.y * height + gap;
+			if (x + panelWidth > width - gap) x = anchor.x * width - panelWidth - gap;
+			if (y + panelHeight > height - gap) y = anchor.y * height - panelHeight - gap;
+			if (width < 600) { x = gap; y = height - panelHeight - gap; }
+			panel.style.left = Math.max(gap, Math.min(x, width - panelWidth - gap)) + 'px';
+			panel.style.top = Math.max(gap, Math.min(y, height - panelHeight - gap)) + 'px';
+		}
+
+		function closePanel() {
+			if (!panel || panel.hidden) return;
+			var restoreFocus = panel.contains(document.activeElement);
+			panel.hidden = true;
+			if (restoreFocus && scene && scene.canvas) {
+				scene.canvas.setAttribute('tabindex', '-1');
+				scene.canvas.focus({preventScroll: true});
+			}
+		}
+		if (panel) {
+			panel.setAttribute('role', 'dialog');
+			panel.setAttribute('aria-label', 'Hotspot-Information');
+			panel.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+			panel.addEventListener('click', function (event) { event.stopPropagation(); });
+			document.addEventListener('keydown', function (event) {
+				if (event.key === 'Escape' && !panel.hidden) { event.preventDefault(); closePanel(); }
+			});
+			document.addEventListener('pointerdown', function (event) {
+				if (!panel.hidden && !panel.contains(event.target)) closePanel();
+			});
+			window.addEventListener('resize', function () { positionPanel(); });
+		}
+		if (panelClose && panel) panelClose.addEventListener('click', closePanel);
+
 		root.querySelectorAll('.tp3-vr-hotspot').forEach(function (hotspot) {
-			hotspot.addEventListener('click', function () {
+			if (window.AFRAME && hotspot.hasAttribute('tp3-hotspot-billboard')) {
+				hotspot.setAttribute('tp3-hotspot-billboard', '');
+			}
+			hotspot.addEventListener('click', function (event) {
+				if (!panel || !panelTitle || !panelText || !panelLink) return;
 				panelTitle.textContent = hotspot.dataset.title || '';
 				panelText.textContent = hotspot.dataset.text || '';
 				var url = hotspot.dataset.url || '';
@@ -153,8 +277,13 @@
 				}
 
 				panel.hidden = false;
+				positionPanel(event);
+				if (panelClose) panelClose.focus({preventScroll: true});
 			});
 		});
+
+		// Autoplay is attempted on initialisation; the start button is only a fallback.
+		if (root.dataset.autoplay !== '0') playVideo(true);
 	}
 
 	window.addEventListener('load', function () {

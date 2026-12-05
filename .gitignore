@@ -1,0 +1,6 @@
+/var/
+/vendor/
+/public/
+/config/
+/.php-cs-fixer.cache
+/composer.lock

@@ -16,11 +16,11 @@
                 <span class="spinner-border text-light" role="status" aria-label="Lädt..."></span>
             </div>
 
-            <button type="button" class="tp3-vr-video__start">
+            <button type="button" class="tp3-vr-video__start" hidden>
                 <span>{data.tx_tp3vrvideo_start_button_label}</span>
             </button>
 
-            <a-scene embedded loading-screen="enabled: false" vr-mode-ui="enabled: true">
+            <a-scene embedded loading-screen="enabled: false" vr-mode-ui="enabled: false">
                 <a-assets timeout="20000">
                     <video id="vrVideo-{data.uid}"
                            preload="metadata"
@@ -47,19 +47,39 @@
                         id="camera-{data.uid}"
                         look-controls="enabled: true; reverseMouseDrag: false; reverseTouchDrag: false; touchEnabled: true; mouseEnabled: true"
                         wasd-controls-enabled="false">
-                        <a-cursor color="#ffffff" fuse="false" raycaster="objects: .tp3-vr-hotspot"></a-cursor>
+                        <a-cursor color="#ffffff"
+                                  cursor="rayOrigin: mouse; fuse: false"
+                                  visible="false"
+                                  raycaster="objects: .tp3-vr-hotspot"></a-cursor>
                     </a-camera>
                 </a-entity>
 
                 <f:for each="{hotspots}" as="hotspot">
-                    <a-entity class="tp3-vr-hotspot"
-                              geometry="primitive: sphere; radius: 0.12"
-                              material="color: {hotspot.color}; shader: flat"
-                              position="{hotspot.position}"
-                              data-title="{hotspot.title}"
-                              data-text="{hotspot.bodytext}"
-                              data-url="{hotspot.url}">
-                    </a-entity>
+                    <f:if condition="{hotspot.markerImage}">
+                        <f:then>
+                            <a-entity class="tp3-vr-hotspot"
+                                      geometry="primitive: plane; width: {hotspot.markerWidth}; height: {hotspot.markerHeight}"
+                                      material="src: url({f:uri.image(image: hotspot.markerImage, maxWidth: 512, maxHeight: 512)}); color: #ffffff; shader: flat; transparent: true; alphaTest: 0.1; side: double"
+                                      tp3-hotspot-billboard
+                                      position="{hotspot.position}"
+                                      data-title="{hotspot.title}"
+                                      data-text="{hotspot.bodytext}"
+                                      data-url="{hotspot.url}"
+                                      animation__enter="property: scale; to: 1.12 1.12 1.12; startEvents: mouseenter; dur: 150"
+                                      animation__leave="property: scale; to: 1 1 1; startEvents: mouseleave; dur: 150">
+                            </a-entity>
+                        </f:then>
+                        <f:else>
+                            <a-entity class="tp3-vr-hotspot"
+                                      geometry="primitive: sphere; radius: 0.12"
+                                      material="color: {hotspot.color}; shader: flat"
+                                      position="{hotspot.position}"
+                                      data-title="{hotspot.title}"
+                                      data-text="{hotspot.bodytext}"
+                                      data-url="{hotspot.url}">
+                            </a-entity>
+                        </f:else>
+                    </f:if>
                 </f:for>
             </a-scene>
 
@@ -74,16 +94,16 @@
         <f:if condition="{data.tx_tp3vrvideo_controls}">
             <div class="tp3-vr-video__controls" aria-label="Video-Steuerung">
                 <button type="button" class="tp3-vr-video__control tp3-vr-video__control--play" data-action="play" aria-label="Play">
-                    <span class="sr-only">Play</span>
+                    <span class="sr-only visually-hidden">Play</span>
                 </button>
                 <button type="button" class="tp3-vr-video__control tp3-vr-video__control--pause" data-action="pause" aria-label="Pause">
-                    <span class="sr-only">Pause</span>
+                    <span class="sr-only visually-hidden">Pause</span>
                 </button>
-                <button type="button" class="tp3-vr-video__control tp3-vr-video__control--vr" data-action="vr" aria-label="VR">
-                    <span class="sr-only">VR</span>
+                <button type="button" class="tp3-vr-video__control tp3-vr-video__control--vr" data-action="vr" aria-label="VR" hidden disabled>
+                    <span class="sr-only visually-hidden">VR</span>
                 </button>
                 <button type="button" class="tp3-vr-video__control tp3-vr-video__control--mute" data-action="mute" aria-label="Mute">
-                    <span class="sr-only">Mute</span>
+                    <span class="sr-only visually-hidden">Mute</span>
                 </button>
             </div>
         </f:if>

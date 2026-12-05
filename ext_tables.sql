@@ -24,6 +24,8 @@ CREATE TABLE tx_tp3vrvideo_domain_model_hotspot (
     yaw decimal(8,2) DEFAULT '0.00' NOT NULL,
     pitch decimal(8,2) DEFAULT '0.00' NOT NULL,
     distance decimal(8,2) DEFAULT '4.00' NOT NULL,
+    marker_image int(11) unsigned DEFAULT '0' NOT NULL,
+    marker_width decimal(6,2) DEFAULT '0.40' NOT NULL,
     color varchar(20) DEFAULT '#ff3b30' NOT NULL,
     PRIMARY KEY (uid),
     KEY parent (pid),

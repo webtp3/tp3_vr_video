@@ -1,4 +1,12 @@
 <?php
+
+/*
+ * This file is part of the package web-tp3/tp3_vr_video.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
 defined('TYPO3') or die();
 
 return [
@@ -26,7 +34,7 @@ return [
                 --div--;Position,
                 yaw, pitch, distance,
                 --div--;Style,
-                color, icon_class'
+                marker_image, marker_width, color, icon_class'
         ],
     ],
     'columns' => [
@@ -89,6 +97,35 @@ return [
                 'format' => 'decimal',
                 'default' => 4,
                 'range' => ['lower' => 1, 'upper' => 50],
+            ],
+        ],
+        'marker_image' => [
+            'exclude' => true,
+            'label' => 'Marker-Bild / Produktbild (optional)',
+            'description' => 'PNG mit Transparenz, WebP oder JPEG. Ohne Bild wird die farbige Kugel angezeigt.',
+            'config' => [
+                'type' => 'file',
+                'allowed' => 'png,jpg,jpeg,webp',
+                'maxitems' => 1,
+                'appearance' => [
+                    'createNewRelationLinkTitle' => 'Marker- oder Produktbild auswählen',
+                ],
+                'overrideChildTca' => [
+                    'columns' => [
+                        'crop' => ['config' => ['type' => 'passthrough']],
+                    ],
+                ],
+            ],
+        ],
+        'marker_width' => [
+            'exclude' => true,
+            'label' => 'Marker-Breite (Szeneneinheiten)',
+            'description' => 'Standard 0,40. Die Bildhöhe wird proportional berechnet.',
+            'config' => [
+                'type' => 'number',
+                'format' => 'decimal',
+                'range' => ['lower' => 0.1, 'upper' => 2],
+                'default' => 0.4,
             ],
         ],
         'color' => [

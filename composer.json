@@ -1,11 +1,17 @@
 {
   "name": "web-tp3/tp3-vr-video",
-  "authors": [
-    {
-      "name": "Thomas Ruta",
-      "role": "Developer"
-    }
-  ],
+	"authors": [
+		{
+			"name": "Thomas Ruta",
+            "email": "email@thomasruta.de",
+			"role": "Developer"
+		}
+	],
+  "homepage": "https://extensions.typo3.org/extension/tp3ratings",
+  "support": {
+    "issues": "https://github.com/webtp3/tp3_vr_video/issues",
+    "source": "https://github.com/webtp3/tp3_vr_video"
+  },
   "type": "typo3-cms-extension",
   "description": "TYPO3 VR video content element with FAL video field and hotspots",
   "license": [
@@ -17,6 +23,28 @@
     "typo3/cms-fluid": "^12.4 || ^13.4",
     "typo3/cms-frontend": "^12.4 || ^13.4"
   },
+  "require-dev": {
+    "codeception/codeception": "^5.2",
+    "codeception/module-asserts": "^3.0",
+    "codeception/module-phpbrowser": "*",
+    "codeception/module-webdriver": "^4.0",
+    "phpstan/phpstan-deprecation-rules": "^2.0",
+    "phpstan/phpstan-phpunit": "^2.0",
+    "phpstan/phpstan-strict-rules": "^2.0",
+    "dbrekelmans/bdi": "^1.4",
+    "deployer/deployer": "^7.4",
+    "deployer/recipes": "*",
+    "friendsofphp/php-cs-fixer": "*",
+    "php-webdriver/webdriver": "^1.15",
+    "phpmd/phpmd": "*",
+    "se/selenium-server-standalone":"*",
+    "typo3-console/composer-auto-commands": "*",
+    "typo3/cms-styleguide": "*",
+    "typo3/testing-framework": "^8.2",
+    "web-tp3/chromedriver": "*",
+    "apen/additional_reports": "^3.4",
+    "bk2k/extension-helper": "^2.1"
+  },
   "autoload": {
     "psr-4": {
       "Tp3\\Tp3VrVideo\\": "Classes/"
@@ -25,6 +53,12 @@
   "extra": {
     "typo3/cms": {
       "extension-key": "tp3_vr_video"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "typo3/cms-composer-installers": true,
+      "typo3/class-alias-loader": true
     }
   }
 }
